@@ -1,7 +1,12 @@
 Development Version
 -------------------
 
-Nothing yet.
+* IMPORTANT: The `php` output format now escapes dollar signs coming from the
+  SQL statement. PHP performs variable interpolation inside double-quoted
+  strings, so SQL containing text such as `$name` or `${expr}` was otherwise
+  evaluated as PHP code when the generated snippet ran. Dollar signs from the
+  SQL are now written as `\$`; the generated variable names (`$sql`, `$sql2`,
+  ...) are unaffected.
 
 
 Release 0.6.0 (Aug 13, 2026)

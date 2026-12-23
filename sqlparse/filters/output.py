@@ -113,11 +113,18 @@ class OutputPHPFilter(OutputFilter):
                     yield sql.Token(T.Whitespace, after_lb)
                 continue
 
-            # Escape backslashes before quotes so a backslash preceding a
-            # quote cannot break out of the generated string literal
-            # (GHSA-3496-9g83-7v6x).
+            # Escape backslashes before special characters so a backslash
+            # preceding a quote cannot break out of the generated string
+            # literal (GHSA-3496-9g83-7v6x). Dollar signs coming from the SQL
+            # are escaped as well, because PHP evaluates variable
+            # interpolation (e.g. ``$name`` or ``${expr}``) inside double-quoted
+            # strings; leaving them untouched would let attacker-controlled SQL
+            # text run as PHP code.
             else:
-                token.value = token.value.replace('\\', '\\\\').replace('"', '\\"')
+                token.value = (
+                    token.value.replace('\\', '\\\\')
+                    .replace('"', '\\"')
+                    .replace('$', '\\$'))
 
             # Put the token
             yield sql.Token(T.Text, token.value)

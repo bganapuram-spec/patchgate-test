@@ -705,6 +705,29 @@ class TestOutputFormat:
         f = lambda sql: sqlparse.format(sql, output_format='php')
         assert f(sql) == '$sql = "select \'\\\\foo\\\\\'";'
 
+    def test_php_escapes_dollar_signs(self):
+        # PHP performs variable interpolation in double-quoted strings, so a
+        # dollar sign coming from the SQL must be escaped as \$ to keep the
+        # text plain (e.g. '$name' or '${expr}' would otherwise be evaluated).
+        f = lambda sql: sqlparse.format(sql, output_format='php')
+        assert f("select '${expr}'") == "$sql = \"select '\\${expr}'\";"
+        assert f('select $name from $table') == (
+            "$sql = \"select \\$name from \\$table\";")
+        # A backslash before a dollar sign keeps both: the backslash is doubled
+        # first, then the dollar is escaped, so PHP renders a literal \$.
+        assert f("select '\\$name'") == "$sql = \"select '\\\\\\$name'\";"
+
+    def test_php_keeps_variable_names(self):
+        # The generated variable names ($sql, $sql2, ...) must remain valid PHP
+        # variables even though dollar signs from the SQL are escaped. Note
+        # that the whitespace following the ';' stays with the first statement
+        # (the statement splitter consumes it).
+        f = lambda sql: sqlparse.format(sql, output_format='php')
+        assert f('select 1') == '$sql = "select 1";'
+        assert f('select 1; select 2') == (
+            '$sql = "select 1; ";\n'
+            '$sql2 = "select 2";')
+
     def test_sql(self):
         # "sql" is an allowed option but has no effect
         sql = 'select * from foo;'
